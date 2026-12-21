@@ -1,0 +1,468 @@
+<!DOCTYPE html>
+<html lang="am">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>አቢሲኒያ ቢንጎ | Abyssinia Bingo</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=Noto+Sans+Ethiopic:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    body{font-family:'Noto Sans Ethiopic','Inter',sans-serif;background:#070b14;color:#f8fafc;-webkit-tap-highlight-color:transparent}
+    .gold-gradient{background:linear-gradient(135deg,#f59e0b 0%,#fbbf24 50%,#d97706 100%)}
+    .royal-card{background:linear-gradient(180deg,rgba(20,29,48,.95),rgba(12,18,32,.98));border:1px solid rgba(251,191,36,.18)}
+    .ball-pop{animation:popIn .35s cubic-bezier(.34,1.56,.64,1)}
+    @keyframes popIn{0%{transform:scale(.4);opacity:0}100%{transform:scale(1);opacity:1}}
+    .win-cell{animation:pulseGold .9s infinite alternate}
+    @keyframes pulseGold{from{box-shadow:0 0 6px #fbbf24;background:#d97706}to{box-shadow:0 0 18px #fde047;background:#f59e0b}}
+    ::-webkit-scrollbar{width:4px;height:4px}
+    ::-webkit-scrollbar-thumb{background:#334155;border-radius:4px}
+  </style>
+</head>
+<body class="min-h-screen flex justify-center bg-[#050811]">
+<div id="app" class="w-full max-w-[440px] min-h-screen flex flex-col bg-[#0b1120] shadow-2xl relative overflow-x-hidden border-x border-slate-800/70">
+
+  <header class="sticky top-0 z-30 bg-[#0b1120]/95 backdrop-blur border-b border-amber-500/20 px-3.5 py-2.5 flex items-center justify-between">
+    <div class="flex items-center gap-2 cursor-pointer" onclick="goHome()">
+      <div class="w-9 h-9 rounded-xl gold-gradient flex items-center justify-center shadow-lg shadow-amber-500/20 text-slate-950 font-extrabold text-lg">🦁</div>
+      <div>
+        <h1 id="brandTitle" class="text-sm font-extrabold tracking-wide text-amber-400 leading-tight">አቢሲኒያ ቢንጎ</h1>
+        <p id="brandSub" class="text-[10px] text-emerald-400 font-semibold">● 600 ካርቴላ • ቀጥታ ጨዋታ</p>
+      </div>
+    </div>
+    <div class="flex items-center gap-2">
+      <button onclick="switchTab('wallet')" class="bg-slate-800/90 border border-amber-500/30 rounded-full px-2.5 py-1 flex items-center gap-1.5">
+        <span class="text-amber-400 text-xs">💰</span>
+        <span id="headerBalance" class="text-xs font-bold text-white">500.00</span>
+        <span id="headerCurrency" class="text-[10px] text-amber-300 font-semibold">ብር</span>
+      </button>
+      <button onclick="toggleLang()" id="langBtn" class="bg-amber-500/15 border border-amber-400/40 text-amber-300 text-[11px] font-bold px-2.5 py-1 rounded-full">EN</button>
+    </div>
+  </header>
+
+  <main id="mainContent" class="flex-1 p-3.5 pb-24"></main>
+
+  <nav id="bottomNav" class="fixed bottom-0 w-full max-w-[440px] z-30 bg-[#0d1526]/95 backdrop-blur border-t border-slate-800 px-2 py-2 grid grid-cols-4 gap-1">
+    <button onclick="switchTab('lobby')" id="nav-lobby" class="nav-btn flex flex-col items-center py-1 rounded-xl text-amber-400 bg-amber-500/10">
+      <span class="text-lg">🎲</span><span class="text-[10px] font-bold mt-0.5" data-i18n="navPlay">ጨዋታ</span>
+    </button>
+    <button onclick="switchTab('wallet')" id="nav-wallet" class="nav-btn flex flex-col items-center py-1 rounded-xl text-slate-400">
+      <span class="text-lg">💳</span><span class="text-[10px] font-bold mt-0.5" data-i18n="navWallet">ሂሳብ</span>
+    </button>
+    <button onclick="switchTab('invite')" id="nav-invite" class="nav-btn flex flex-col items-center py-1 rounded-xl text-slate-400">
+      <span class="text-lg">🎁</span><span class="text-[10px] font-bold mt-0.5" data-i18n="navInvite">ጓደኛ ጋብዝ</span>
+    </button>
+    <button onclick="switchTab('agent')" id="nav-agent" class="nav-btn flex flex-col items-center py-1 rounded-xl text-slate-400">
+      <span class="text-lg">🤝</span><span class="text-[10px] font-bold mt-0.5" data-i18n="navAgent">ወኪል</span>
+    </button>
+  </nav>
+
+  <div id="cardModal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="royal-card w-full max-w-[350px] rounded-2xl p-4 shadow-2xl">
+      <div class="flex items-center justify-between mb-3">
+        <div>
+          <h3 id="modalCardTitle" class="text-base font-extrabold text-amber-400">ካርቴላ #1</h3>
+          <p id="modalCardSub" class="text-[11px] text-slate-400">የቢንጎ ቁጥሮች ቅድመ-እይታ</p>
+        </div>
+        <button onclick="closeCardModal()" class="w-8 h-8 rounded-full bg-slate-800 text-slate-300 flex items-center justify-center font-bold">✕</button>
+      </div>
+      <div id="modalCardGrid" class="mb-4"></div>
+      <div class="flex gap-2">
+        <button onclick="closeCardModal()" id="modalCancelBtn" class="flex-1 py-2.5 rounded-xl bg-slate-800 text-slate-300 text-xs font-bold">ዝጋ</button>
+        <button onclick="confirmToggleCard()" id="modalActionBtn" class="flex-1 py-2.5 rounded-xl gold-gradient text-slate-950 text-xs font-extrabold shadow-lg">ይህን ካርቴላ ምረጥ</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="winModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="royal-card w-full max-w-[360px] rounded-2xl p-5 text-center border-amber-400/50 shadow-2xl">
+      <div class="text-5xl mb-2">🏆</div>
+      <h2 id="winTitle" class="text-2xl font-extrabold text-amber-400 mb-1">ቢንጎ! አሸነፍክ!</h2>
+      <p id="winDetails" class="text-xs text-slate-300 mb-4"></p>
+      <div id="winBreakdown" class="bg-slate-900/90 rounded-xl p-3 mb-4 text-xs space-y-1.5 border border-slate-700/70"></div>
+      <button onclick="finishGameReturn()" id="winDoneBtn" class="w-full py-3 rounded-xl gold-gradient text-slate-950 font-extrabold text-sm shadow-lg">ወደ ክፍሎች ተመለስ</button>
+    </div>
+  </div>
+
+  <div id="toast" class="hidden fixed top-16 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-full text-xs font-bold shadow-xl border"></div>
+</div>
+
+<script>
+const I18N={
+  am:{brand:"አቢሲኒያ ቢንጎ",brandSub:"● 600 ካርቴላ • ቀጥታ ጨዋታ",currency:"ብር",navPlay:"ጨዋታ",navWallet:"ሂሳብ",navInvite:"ጓደኛ ጋብዝ",navAgent:"ወኪል",
+  welcomeBanner:"እንኳን ወደ አቢሲኒያ ቢንጎ በደህና መጡ!",welcomeDesc:"ክፍል ይምረጡ፣ ከ600 ካርቴላዎች ውስጥ የእድል ቁጥርዎን ይያዙ እና በቀጥታ ያሸንፉ!",
+  chooseRoom:"የመጫወቻ ክፍል ይምረጡ",players:"ካርቴላዎች",prizePool:"የአሸናፊ ሽልማት",houseCut:"የቤት ኮሚሽን",enterRoom:"ግባ",
+  cutPolicyTitle:"ተለዋዋጭ የቤት ኮሚሽን (በተሸጡ ካርቴላዎች)",cutPolicyDesc:"በጠቅላላ የተሸጡ ካርቴላዎች ብዛት በራስ-ሰር ይሰላል:",
+  tier1:"1–100 ➔ 20%",tier2:"101–200 ➔ 25%",tier3:"201–350 ➔ 30%",tier4:"351–600 ➔ 35%",
+  backRooms:"← ክፍሎች",roomTitle:"ብር ክፍል",simPlayers:"የሙከራ የተሸጡ ካርቴላዎች ብዛት:",
+  searchCard:"ካርቴላ ፈልግ (1 - 600)...",searchBtn:"እይ",legendAvail:"ክፍት",legendTaken:"የተያዘ",legendMine:"የእርስዎ",
+  selectedCards:"የመረጧቸው ካርቴላዎች",maxCardsHint:"እስከ 4 ካርቴላ",totalStake:"ጠቅላላ መክፈያ",estPrize:"የአሸናፊ ሽልማት",
+  startDemo:"ጨዋታ ጀምር (Demo) ▶",pickAtLeastOne:"ቢያንስ 1 ካርቴላ ይምረጡ!",cardPreviewSub:"5×5 የቢንጎ ካርቴላ ቅድመ-እይታ",
+  close:"ዝጋ",selectCard:"ይህን ካርቴላ ምረጥ",removeCard:"ካርቴላውን አንሳ",cardTakenToast:"ይህ ካርቴላ ተይዟል!",
+  maxCardsToast:"በአንድ ዙር እስከ 4 ካርቴላ ብቻ ነው!",invalidCardNum:"ከ1 እስከ 600 ያለ ቁጥር ያስገቡ!",
+  insufficientBal:"በቂ ሂሳብ የለዎትም!",calledCount:"የተጠሩ",autoMark:"Auto-Mark",
+  masterBoard:"የተጠሩ ቁጥሮች (1-75)",yourCartelas:"የእርስዎ ካርቴላዎች",bingoBtn:"🔔 ቢንጎ! (BINGO)",leaveGame:"ጨዋታውን ውጣ",
+  notBingoYet:"ገና ቢንጎ አልሞላም!",winTitle:"ቢንጎ! አሸነፍክ! 🎉",winPattern:"የማሸነፊያ ቅርጽ",
+  totalPot:"ጠቅላላ Pot",houseFee:"የቤት ኮሚሽን",netWon:"የተጨመረ ሽልማት",returnRooms:"ወደ ክፍሎች ተመለስ",
+  rowWin:"ረድፍ",colWin:"አምድ",diagWin:"ዲያግናል",cornersWin:"አራት ማዕዘን",
+  walletTitle:"የእኔ ሂሳብ",availBal:"ያለ ሂሳብ",deposit:"ገንዘብ አስገባ",withdraw:"ገንዘብ አውጣ",
+  addDemoMoney:"+100 ብር የሙከራ",inviteTitle:"ጓደኛ ይጋብዙ!",copyLink:"ሊንኩን ኮፒ አድርግ",copiedToast:"ኮፒ ተደርጓል!",
+  agentTitle:"ወኪል ፓነል",agentCommission:"ወኪል ኮሚሽን: 5% በዲፖዚት"},
+  en:{brand:"Abyssinia Bingo",brandSub:"● 600 Cartelas • Live Game",currency:"ETB",navPlay:"Play",navWallet:"Wallet",navInvite:"Invite",navAgent:"Agent",
+  welcomeBanner:"Welcome to Abyssinia Bingo!",welcomeDesc:"Pick a room, choose lucky cards from 600 cartelas, win live!",
+  chooseRoom:"Select Game Room",players:"Cartelas",prizePool:"Winner Prize",houseCut:"House Cut",enterRoom:"Enter",
+  cutPolicyTitle:"Dynamic House Cut (by sold cartelas)",cutPolicyDesc:"Calculated from total sold cartelas:",
+  tier1:"1–100 ➔ 20%",tier2:"101–200 ➔ 25%",tier3:"201–350 ➔ 30%",tier4:"351–600 ➔ 35%",
+  backRooms:"← Rooms",roomTitle:"ETB Room",simPlayers:"Demo sold cartelas count:",
+  searchCard:"Search card (1-600)...",searchBtn:"View",legendAvail:"Open",legendTaken:"Taken",legendMine:"Yours",
+  selectedCards:"Selected Cartelas",maxCardsHint:"Up to 4 cards",totalStake:"Total Stake",estPrize:"Winner Prize",
+  startDemo:"Start Demo ▶",pickAtLeastOne:"Select at least 1 cartela!",cardPreviewSub:"5×5 Bingo Card Preview",
+  close:"Close",selectCard:"Select Cartela",removeCard:"Remove Cartela",cardTakenToast:"This cartela is taken!",
+  maxCardsToast:"Maximum 4 cartelas per round!",invalidCardNum:"Enter number 1 to 600!",
+  insufficientBal:"Insufficient balance!",calledCount:"Called",autoMark:"Auto-Mark",
+  masterBoard:"Called Numbers (1-75)",yourCartelas:"Your Cartelas",bingoBtn:"🔔 CLAIM BINGO!",leaveGame:"Leave",
+  notBingoYet:"No valid Bingo yet!",winTitle:"BINGO! YOU WON! 🎉",winPattern:"Winning Pattern",
+  totalPot:"Total Pot",houseFee:"House Cut",netWon:"Prize Credited",returnRooms:"Back to Rooms",
+  rowWin:"Row",colWin:"Column",diagWin:"Diagonal",cornersWin:"4 Corners",
+  walletTitle:"My Wallet",availBal:"Available Balance",deposit:"Deposit",withdraw:"Withdraw",
+  addDemoMoney:"+100 ETB Demo",inviteTitle:"Invite Friends!",copyLink:"Copy Link",copiedToast:"Copied!",
+  agentTitle:"Agent Panel",agentCommission:"Agent commission: 5% on deposit"}
+};
+
+function mulberry32(seed){return function(){let t=(seed+=0x6d2b79f5);t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return((t^(t>>>14))>>>0)/4294967296}}
+const CACHE={};
+function getCartela(id){
+  if(CACHE[id])return CACHE[id];
+  const rng=mulberry32(20260000+id*7919);
+  const grid=Array.from({length:5},()=>Array(5).fill(0));
+  for(let c=0;c<5;c++){
+    const start=c*15+1;const pool=Array.from({length:15},(_,i)=>start+i);
+    for(let i=pool.length-1;i>0;i--){const j=Math.floor(rng()*(i+1));[pool[i],pool[j]]=[pool[j],pool[i]]}
+    for(let r=0;r<5;r++)grid[r][c]=(r===2&&c===2)?0:pool[r];
+  }
+  CACHE[id]=grid;return grid;
+}
+
+// ✅ አዲስ House Cut tiers: 1-100=20, 101-200=25, 201-350=30, 351-600=35
+function getHouseCutPercent(soldCards){
+  if(soldCards>=351) return 35;
+  if(soldCards>=201) return 30;
+  if(soldCards>=101) return 25;
+  return 20;
+}
+
+function getLetter(n){
+  if(n<=15)return{letter:"B",color:"bg-sky-500 text-white"};
+  if(n<=30)return{letter:"I",color:"bg-rose-500 text-white"};
+  if(n<=45)return{letter:"N",color:"bg-emerald-500 text-white"};
+  if(n<=60)return{letter:"G",color:"bg-amber-500 text-slate-950"};
+  return{letter:"O",color:"bg-purple-500 text-white"};
+}
+
+const ROOMS=[{id:5,stake:5,demoSold:80},{id:10,stake:10,demoSold:150},{id:20,stake:20,demoSold:280},{id:30,stake:30,demoSold:420}];
+const MAX_CARDS=4; // ✅ 4 ካርቴላ
+
+const state={lang:"am",tab:"lobby",balance:500,currentRoom:null,simSold:80,takenSet:new Set(),selectedCards:[],rangeStart:1,previewCardId:null,
+  callDeck:[],calledNumbers:[],calledSet:new Set([0]),markedByCard:{},autoMark:true,gameTimer:null,winningHighlight:null};
+
+const t=k=>I18N[state.lang][k];
+
+function showToast(msg,type="info"){
+  const el=document.getElementById("toast");el.textContent=msg;
+  el.className="fixed top-16 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-full text-xs font-bold shadow-xl border whitespace-nowrap ";
+  el.className+=type==="error"?"bg-rose-950/95 text-rose-200 border-rose-500/60":type==="success"?"bg-emerald-950/95 text-emerald-200 border-emerald-500/60":"bg-slate-900/95 text-amber-300 border-amber-500/50";
+  el.classList.remove("hidden");clearTimeout(showToast._t);showToast._t=setTimeout(()=>el.classList.add("hidden"),2600);
+}
+
+function updateHeader(){
+  document.getElementById("brandTitle").textContent=t("brand");
+  document.getElementById("brandSub").textContent=t("brandSub");
+  document.getElementById("headerBalance").textContent=state.balance.toFixed(2);
+  document.getElementById("headerCurrency").textContent=t("currency");
+  document.getElementById("langBtn").textContent=state.lang==="am"?"EN":"አማ";
+  document.querySelectorAll("[data-i18n]").forEach(el=>el.textContent=t(el.getAttribute("data-i18n")));
+  ["lobby","wallet","invite","agent"].forEach(id=>{
+    const btn=document.getElementById(`nav-${id}`);
+    const active=state.tab===id||(id==="lobby"&&(state.tab==="room"||state.tab==="game"));
+    btn.className=active?"nav-btn flex flex-col items-center py-1 rounded-xl text-amber-400 bg-amber-500/10":"nav-btn flex flex-col items-center py-1 rounded-xl text-slate-400";
+  });
+  document.getElementById("bottomNav").style.display=state.tab==="game"?"none":"grid";
+}
+function toggleLang(){state.lang=state.lang==="am"?"en":"am";render()}
+function switchTab(tab){stopTimer();state.tab=tab;render()}
+function goHome(){stopTimer();state.tab="lobby";render()}
+
+function enterRoom(stake){
+  const room=ROOMS.find(r=>r.stake===stake);
+  state.currentRoom=room;state.simSold=room.demoSold;state.selectedCards=[];state.rangeStart=1;
+  regenTaken(state.simSold);state.tab="room";render();
+}
+function regenTaken(count){
+  const taken=new Set();const rng=mulberry32(state.currentRoom.stake*1000+count*37);
+  while(taken.size<Math.min(count,596)){const id=Math.floor(rng()*600)+1;if(!state.selectedCards.includes(id))taken.add(id)}
+  state.takenSet=taken;
+}
+function onSlider(v){state.simSold=parseInt(v);regenTaken(state.simSold);render()}
+function setRange(s){state.rangeStart=s;render()}
+function searchCartela(){
+  const num=parseInt(document.getElementById("cardSearchInput").value,10);
+  if(isNaN(num)||num<1||num>600){showToast(t("invalidCardNum"),"error");return}
+  openCardModal(num);
+}
+function openCardModal(id){
+  if(state.takenSet.has(id)){showToast(t("cardTakenToast"),"error");return}
+  state.previewCardId=id;
+  const isSel=state.selectedCards.includes(id);
+  document.getElementById("modalCardTitle").textContent=`${state.lang==="am"?"ካርቴላ":"Cartela"} #${id}`;
+  document.getElementById("modalCardSub").textContent=t("cardPreviewSub");
+  document.getElementById("modalCancelBtn").textContent=t("close");
+  const btn=document.getElementById("modalActionBtn");
+  btn.textContent=isSel?t("removeCard"):t("selectCard");
+  btn.className=isSel?"flex-1 py-2.5 rounded-xl bg-rose-600 text-white text-xs font-extrabold":"flex-1 py-2.5 rounded-xl gold-gradient text-slate-950 text-xs font-extrabold shadow-lg";
+  const grid=getCartela(id);const headers=["B","I","N","G","O"];const colors=["bg-sky-600","bg-rose-600","bg-emerald-600","bg-amber-500 text-slate-950","bg-purple-600"];
+  let html=`<div class="grid grid-cols-5 gap-1.5 mb-1.5">${headers.map((h,i)=>`<div class="${colors[i]} text-center py-1 rounded-lg font-extrabold text-xs">${h}</div>`).join("")}</div><div class="grid grid-cols-5 gap-1.5">`;
+  for(let r=0;r<5;r++)for(let c=0;c<5;c++){const v=grid[r][c];html+=v===0?`<div class="aspect-square rounded-lg bg-amber-500/20 border border-amber-400/60 flex items-center justify-center text-amber-300 font-extrabold text-xs">★</div>`:`<div class="aspect-square rounded-lg bg-slate-800/90 border border-slate-700 flex items-center justify-center text-white font-bold text-sm">${v}</div>`}
+  html+="</div>";document.getElementById("modalCardGrid").innerHTML=html;
+  document.getElementById("cardModal").classList.remove("hidden");
+}
+function closeCardModal(){document.getElementById("cardModal").classList.add("hidden");state.previewCardId=null}
+function confirmToggleCard(){
+  const id=state.previewCardId;if(!id)return;
+  const idx=state.selectedCards.indexOf(id);
+  if(idx>=0)state.selectedCards.splice(idx,1);
+  else{
+    if(state.selectedCards.length>=MAX_CARDS){showToast(t("maxCardsToast"),"error");return}
+    state.selectedCards.push(id);
+  }
+  closeCardModal();render();
+}
+
+function startGame(){
+  if(state.selectedCards.length===0){showToast(t("pickAtLeastOne"),"error");return}
+  const cost=state.currentRoom.stake*state.selectedCards.length;
+  if(state.balance<cost){showToast(t("insufficientBal"),"error");return}
+  state.balance-=cost;
+  const deck=Array.from({length:75},(_,i)=>i+1);
+  for(let i=deck.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[deck[i],deck[j]]=[deck[j],deck[i]]}
+  state.callDeck=deck;state.calledNumbers=[];state.calledSet=new Set([0]);state.markedByCard={};state.winningHighlight=null;
+  state.selectedCards.forEach(cid=>state.markedByCard[cid]=new Set([0]));
+  state.tab="game";render();callNext();startTimer();
+}
+function startTimer(){stopTimer();state.gameTimer=setInterval(callNext,3500)}
+function stopTimer(){if(state.gameTimer){clearInterval(state.gameTimer);state.gameTimer=null}}
+function callNext(){
+  if(state.callDeck.length===0){stopTimer();return}
+  const num=state.callDeck.pop();state.calledNumbers.unshift(num);state.calledSet.add(num);
+  if(state.autoMark)state.selectedCards.forEach(cid=>{
+    const g=getCartela(cid);
+    for(let r=0;r<5;r++)for(let c=0;c<5;c++)if(g[r][c]===num)state.markedByCard[cid].add(num);
+  });
+  renderGameOnly();
+}
+function toggleCell(cid,num){
+  if(num===0)return;
+  if(!state.calledSet.has(num))return;
+  const s=state.markedByCard[cid];s.has(num)?s.delete(num):s.add(num);renderGameOnly();
+}
+function checkBingo(cid){
+  const grid=getCartela(cid);const marked=state.markedByCard[cid];
+  const valid=(r,c)=>{const v=grid[r][c];return v===0||(state.calledSet.has(v)&&marked.has(v))};
+  for(let r=0;r<5;r++)if([0,1,2,3,4].every(c=>valid(r,c)))return{pattern:t("rowWin"),cells:[0,1,2,3,4].map(c=>`${r},${c}`)};
+  for(let c=0;c<5;c++)if([0,1,2,3,4].every(r=>valid(r,c)))return{pattern:t("colWin"),cells:[0,1,2,3,4].map(r=>`${r},${c}`)};
+  if([0,1,2,3,4].every(i=>valid(i,i)))return{pattern:t("diagWin"),cells:[0,1,2,3,4].map(i=>`${i},${i}`)};
+  if([0,1,2,3,4].every(i=>valid(i,4-i)))return{pattern:t("diagWin"),cells:[0,1,2,3,4].map(i=>`${i},${4-i}`)};
+  if(valid(0,0)&&valid(0,4)&&valid(4,0)&&valid(4,4))return{pattern:t("cornersWin"),cells:["0,0","0,4","4,0","4,4"]};
+  return null;
+}
+function claimBingo(){
+  for(const cid of state.selectedCards){
+    const res=checkBingo(cid);
+    if(res){
+      stopTimer();state.winningHighlight={cardId:cid,cells:new Set(res.cells)};renderGameOnly();
+      const totalSold=state.simSold+state.selectedCards.length;
+      const pot=totalSold*state.currentRoom.stake;
+      const cut=getHouseCutPercent(totalSold);
+      const fee=pot*cut/100;const net=pot-fee;
+      state.balance+=net;updateHeader();
+      document.getElementById("winTitle").textContent=t("winTitle");
+      document.getElementById("winDetails").textContent=`#${cid} • ${t("winPattern")}: ${res.pattern}`;
+      document.getElementById("winBreakdown").innerHTML=`
+        <div class="flex justify-between"><span class="text-slate-400">${t("totalPot")} (${totalSold})</span><span class="font-bold text-white">${pot.toFixed(2)} ${t("currency")}</span></div>
+        <div class="flex justify-between"><span class="text-slate-400">${t("houseFee")} (${cut}%)</span><span class="font-bold text-rose-400">-${fee.toFixed(2)}</span></div>
+        <div class="border-t border-slate-700 pt-1.5 flex justify-between"><span class="text-amber-300 font-bold">${t("netWon")}</span><span class="font-extrabold text-emerald-400">+${net.toFixed(2)}</span></div>`;
+      document.getElementById("winDoneBtn").textContent=t("returnRooms");
+      setTimeout(()=>document.getElementById("winModal").classList.remove("hidden"),400);
+      return;
+    }
+  }
+  showToast(t("notBingoYet"),"error");
+}
+function finishReturn(){document.getElementById("winModal").classList.add("hidden");state.tab="lobby";render()}
+
+function renderLobby(){
+  const rooms=ROOMS.map(r=>{
+    const cut=getHouseCutPercent(r.demoSold);const prize=r.demoSold*r.stake*(1-cut/100);
+    return `<div onclick="enterRoom(${r.stake})" class="royal-card rounded-2xl p-3.5 cursor-pointer hover:border-amber-400/60 active:scale-[.98] transition flex items-center justify-between">
+      <div class="flex items-center gap-3">
+        <div class="w-12 h-12 rounded-xl gold-gradient text-slate-950 flex flex-col items-center justify-center shadow-lg">
+          <span class="text-lg font-extrabold leading-none">${r.stake}</span><span class="text-[10px] font-extrabold">${t("currency")}</span>
+        </div>
+        <div>
+          <div class="flex items-center gap-2"><span class="font-extrabold text-sm text-white">${r.stake} ${t("roomTitle")}</span>
+          <span class="text-[10px] px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-300 border border-amber-500/30 font-bold">${cut}%</span></div>
+          <div class="text-[11px] text-slate-400 mt-0.5">👥 ${r.demoSold} ${t("players")} • 🏆 <span class="text-emerald-400 font-bold">${prize.toFixed(0)}</span></div>
+        </div>
+      </div>
+      <button class="px-3.5 py-2 rounded-xl bg-amber-500/15 border border-amber-400/40 text-amber-300 text-xs font-extrabold">${t("enterRoom")} →</button>
+    </div>`;
+  }).join("");
+  return `<div class="space-y-4">
+    <div class="rounded-2xl p-4 bg-gradient-to-br from-amber-500/20 via-slate-900 to-emerald-950/50 border border-amber-400/30">
+      <h2 class="text-base font-extrabold text-white">${t("welcomeBanner")}</h2>
+      <p class="text-xs text-slate-300 mt-1">${t("welcomeDesc")}</p>
+    </div>
+    <div><h3 class="text-xs font-extrabold text-amber-400 uppercase mb-2.5">${t("chooseRoom")}</h3><div class="space-y-2.5">${rooms}</div></div>
+    <div class="royal-card rounded-2xl p-3.5">
+      <h4 class="text-xs font-extrabold text-amber-300 mb-1">📊 ${t("cutPolicyTitle")}</h4>
+      <p class="text-[11px] text-slate-400 mb-2">${t("cutPolicyDesc")}</p>
+      <div class="grid grid-cols-2 gap-1.5 text-center text-[10px] font-bold">
+        <div class="bg-slate-800/80 border border-emerald-500/30 rounded-lg py-1.5 text-emerald-300">${t("tier1")}</div>
+        <div class="bg-slate-800/80 border border-amber-500/30 rounded-lg py-1.5 text-amber-300">${t("tier2")}</div>
+        <div class="bg-slate-800/80 border border-orange-500/30 rounded-lg py-1.5 text-orange-300">${t("tier3")}</div>
+        <div class="bg-slate-800/80 border border-rose-500/30 rounded-lg py-1.5 text-rose-300">${t("tier4")}</div>
+      </div>
+      <div class="mt-2 text-[10px] text-slate-400">🤝 ${t("agentCommission")}</div>
+    </div>
+  </div>`;
+}
+
+function renderRoom(){
+  const stake=state.currentRoom.stake;
+  const totalSold=state.simSold+state.selectedCards.length;
+  const cut=getHouseCutPercent(totalSold);
+  const pot=totalSold*stake;const prize=pot*(1-cut/100);
+  const myStake=state.selectedCards.length*stake;
+  const ranges=[[1,100],[101,200],[201,300],[301,400],[401,500],[501,600]];
+  const tabs=ranges.map(([s,e])=>`<button onclick="setRange(${s})" class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold whitespace-nowrap ${state.rangeStart===s?"gold-gradient text-slate-950 shadow":"bg-slate-800 text-slate-300"}">${s}-${e}</button>`).join("");
+  let grid="";
+  for(let id=state.rangeStart;id<state.rangeStart+100;id++){
+    const mine=state.selectedCards.includes(id);const taken=state.takenSet.has(id);
+    let cls="bg-slate-800/90 text-slate-200 border-slate-700 hover:border-amber-400";
+    if(mine)cls="gold-gradient text-slate-950 border-amber-300 font-extrabold shadow-md scale-105";
+    else if(taken)cls="bg-sky-950/70 text-sky-400/60 border-sky-800/50 cursor-not-allowed";
+    grid+=`<button onclick="openCardModal(${id})" class="h-8 rounded-lg border text-[11px] font-bold ${cls}">${id}</button>`;
+  }
+  return `<div class="space-y-3">
+    <div class="flex items-center justify-between">
+      <button onclick="goHome()" class="text-xs font-bold text-slate-300 bg-slate-800 px-3 py-1.5 rounded-xl">${t("backRooms")}</button>
+      <span class="text-sm font-extrabold text-amber-400">${stake} ${t("roomTitle")} <span class="ml-1 text-[10px] px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300">${cut}%</span></span>
+    </div>
+    <div class="royal-card rounded-2xl p-3 space-y-2.5">
+      <div class="grid grid-cols-3 gap-2 text-center">
+        <div class="bg-slate-900/80 rounded-xl p-2"><div class="text-[10px] text-slate-400">${t("players")}</div><div class="text-sm font-extrabold text-white">${totalSold}</div></div>
+        <div class="bg-slate-900/80 rounded-xl p-2"><div class="text-[10px] text-slate-400">${t("houseCut")}</div><div class="text-sm font-extrabold ${cut===20?"text-emerald-400":cut===25?"text-amber-400":cut===30?"text-orange-400":"text-rose-400"}">${cut}%</div></div>
+        <div class="bg-slate-900/80 rounded-xl p-2"><div class="text-[10px] text-slate-400">${t("estPrize")}</div><div class="text-sm font-extrabold text-emerald-400">${prize.toFixed(0)}</div></div>
+      </div>
+      <div class="bg-slate-900/60 rounded-xl px-2.5 py-2 border border-slate-800">
+        <div class="flex justify-between text-[10px] text-amber-300/90 font-semibold mb-1"><span>${t("simPlayers")}</span><span>${state.simSold}</span></div>
+        <input type="range" min="1" max="600" value="${state.simSold}" oninput="onSlider(this.value)" class="w-full accent-amber-400 h-1.5 bg-slate-700 rounded-lg cursor-pointer"/>
+      </div>
+    </div>
+    <div class="flex gap-2">
+      <input id="cardSearchInput" type="number" min="1" max="600" placeholder="${t("searchCard")}" class="flex-1 bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-amber-400"/>
+      <button onclick="searchCartela()" class="px-4 py-2 rounded-xl bg-amber-500/20 border border-amber-400/40 text-amber-300 text-xs font-extrabold">${t("searchBtn")}</button>
+    </div>
+    <div class="flex items-center justify-between text-[10px] text-slate-400 px-1">
+      <div class="flex gap-3"><span><i class="w-2.5 h-2.5 rounded bg-slate-700 inline-block"></i> ${t("legendAvail")}</span><span><i class="w-2.5 h-2.5 rounded bg-sky-900 inline-block"></i> ${t("legendTaken")}</span><span><i class="w-2.5 h-2.5 rounded bg-amber-400 inline-block"></i> ${t("legendMine")}</span></div>
+      <span class="text-amber-300 font-semibold">${t("maxCardsHint")}</span>
+    </div>
+    <div class="flex gap-1.5 overflow-x-auto pb-1">${tabs}</div>
+    <div class="grid grid-cols-10 gap-1">${grid}</div>
+    <div class="royal-card rounded-2xl p-3 flex items-center justify-between gap-2 border-amber-400/40">
+      <div>
+        <div class="text-[10px] text-slate-400">${t("selectedCards")}: <span class="text-amber-300 font-extrabold">${state.selectedCards.length?state.selectedCards.map(c=>"#"+c).join(", "):"-"}</span></div>
+        <div class="text-xs font-extrabold text-white mt-0.5">${t("totalStake")}: <span class="text-amber-400">${myStake} ${t("currency")}</span></div>
+      </div>
+      <button onclick="startGame()" class="px-4 py-2.5 rounded-xl gold-gradient text-slate-950 font-extrabold text-xs shadow-lg active:scale-95">${t("startDemo")}</button>
+    </div>
+  </div>`;
+}
+
+function renderGameOnly(){if(state.tab==="game")document.getElementById("mainContent").innerHTML=renderGame()}
+function renderGame(){
+  const stake=state.currentRoom.stake;const totalSold=state.simSold+state.selectedCards.length;
+  const cut=getHouseCutPercent(totalSold);const prize=totalSold*stake*(1-cut/100);
+  const last=state.calledNumbers[0];const ball=last?getLetter(last):null;
+  const headers=["B","I","N","G","O"];const colors=["bg-sky-600","bg-rose-600","bg-emerald-600","bg-amber-500 text-slate-950","bg-purple-600"];
+  const cards=state.selectedCards.map(cid=>{
+    const grid=getCartela(cid);const marked=state.markedByCard[cid];
+    const hl=state.winningHighlight&&state.winningHighlight.cardId===cid?state.winningHighlight.cells:null;
+    let cells="";
+    for(let r=0;r<5;r++)for(let c=0;c<5;c++){
+      const v=grid[r][c];const isMarked=marked.has(v);const win=hl&&hl.has(`${r},${c}`);
+      let cls="bg-slate-800/90 text-slate-200 border-slate-700";
+      if(win)cls="win-cell text-slate-950 border-amber-200 font-extrabold";
+      else if(v===0)cls="bg-amber-500/25 text-amber-300 border-amber-400/60 font-extrabold";
+      else if(isMarked)cls="bg-emerald-600 text-white border-emerald-400 font-extrabold";
+      cells+=`<button onclick="toggleCell(${cid},${v})" class="aspect-square rounded-lg border flex items-center justify-center text-xs font-bold ${cls}">${v===0?"★":v}</button>`;
+    }
+    return `<div class="royal-card rounded-2xl p-2.5">
+      <div class="flex justify-between mb-1.5"><span class="text-xs font-extrabold text-amber-400">#${cid}</span><span class="text-[10px] text-slate-400">${marked.size-1}/24</span></div>
+      <div class="grid grid-cols-5 gap-1 mb-1">${headers.map((h,i)=>`<div class="${colors[i]} text-center py-0.5 rounded text-[11px] font-extrabold">${h}</div>`).join("")}</div>
+      <div class="grid grid-cols-5 gap-1">${cells}</div>
+    </div>`;
+  }).join("");
+  return `<div class="space-y-3 pb-16">
+    <div class="royal-card rounded-2xl p-2.5 flex items-center justify-between text-xs">
+      <div><span class="text-[10px] text-slate-400 block">${t("prizePool")} (${cut}%)</span><span class="font-extrabold text-emerald-400">🏆 ${prize.toFixed(0)}</span></div>
+      <div class="text-center"><span class="text-[10px] text-slate-400 block">${t("calledCount")}</span><span class="font-extrabold text-white">${state.calledNumbers.length}/75</span></div>
+      <button onclick="goHome()" class="px-2.5 py-1.5 rounded-lg bg-rose-950/80 border border-rose-500/40 text-rose-300 text-[10px] font-bold">${t("leaveGame")}</button>
+    </div>
+    <div class="royal-card rounded-2xl p-3 flex items-center gap-3">
+      ${ball?`<div class="ball-pop w-14 h-14 rounded-full ${ball.color} flex flex-col items-center justify-center shadow-lg border-2 border-white/40"><span class="text-[10px] font-extrabold">${ball.letter}</span><span class="text-xl font-extrabold">${last}</span></div>`:`<div class="w-14 h-14 rounded-full bg-slate-800"></div>`}
+      <div class="text-xs text-slate-300">${state.calledNumbers.slice(0,10).join(" • ")}</div>
+    </div>
+    <div class="${state.selectedCards.length>1?"grid grid-cols-2 gap-2":"max-w-[300px] mx-auto"}">${cards}</div>
+    <div class="fixed bottom-3 left-1/2 -translate-x-1/2 w-full max-w-[410px] px-3 z-40">
+      <button onclick="claimBingo()" class="w-full py-3.5 rounded-2xl gold-gradient text-slate-950 font-extrabold text-base shadow-2xl border-2 border-amber-200">${t("bingoBtn")}</button>
+    </div>
+  </div>`;
+}
+
+function renderWallet(){
+  return `<div class="space-y-4">
+    <div class="rounded-2xl p-5 bg-gradient-to-br from-amber-500/25 to-slate-950 border border-amber-400/35 text-center">
+      <p class="text-xs text-slate-400">${t("availBal")}</p>
+      <h2 class="text-3xl font-extrabold text-amber-400 mt-1">${state.balance.toFixed(2)} <span class="text-base">${t("currency")}</span></h2>
+      <button onclick="state.balance+=100;updateHeader();render();showToast('+100','success')" class="mt-4 w-full py-2.5 rounded-xl bg-emerald-600/25 border border-emerald-400/50 text-emerald-300 text-xs font-extrabold">${t("addDemoMoney")}</button>
+    </div>
+  </div>`;
+}
+function renderInvite(){
+  const link="https://t.me/abyssiniabingo_bot?start=USR542008";
+  return `<div class="royal-card rounded-2xl p-5 text-center space-y-3">
+    <div class="text-4xl">🎁</div><h2 class="text-base font-extrabold text-amber-400">${t("inviteTitle")}</h2>
+    <div class="bg-slate-900 border border-slate-700 rounded-xl p-3 text-xs font-mono text-amber-300 break-all">${link}</div>
+    <button onclick="navigator.clipboard?.writeText('${link}');showToast(t('copiedToast'),'success')" class="w-full py-3 rounded-xl gold-gradient text-slate-950 font-extrabold text-xs">📋 ${t("copyLink")}</button>
+  </div>`;
+}
+function renderAgent(){
+  return `<div class="royal-card rounded-2xl p-5 space-y-3">
+    <div class="text-3xl">🤝</div><h2 class="text-sm font-extrabold text-amber-400">${t("agentTitle")}</h2>
+    <div class="bg-slate-900/90 rounded-xl p-3.5 text-xs text-slate-200 border border-slate-800">${t("agentCommission")}</div>
+  </div>`;
+}
+
+function render(){
+  updateHeader();
+  const m=document.getElementById("mainContent");
+  if(state.tab==="lobby")m.innerHTML=renderLobby();
+  else if(state.tab==="room")m.innerHTML=renderRoom();
+  else if(state.tab==="game")m.innerHTML=renderGame();
+  else if(state.tab==="wallet")m.innerHTML=renderWallet();
+  else if(state.tab==="invite")m.innerHTML=renderInvite();
+  else if(state.tab==="agent")m.innerHTML=renderAgent();
+}
+render();
+</script>
+</body>
+</html>
